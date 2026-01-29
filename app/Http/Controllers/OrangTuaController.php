@@ -37,7 +37,7 @@ class OrangTuaController extends Controller
             return redirect('/orangtua/dashboard')->with('error', 'Data siswa tidak ditemukan.');
         }
 
-        // Statistik Absensi - GANTI siswa_id → id_siswa
+        // Statistik Absensi
         $absensiStats = [
             'hadir'  => Absensi::where('id_siswa', $siswa->id)->where('status', 'H')->count(),
             'izin'   => Absensi::where('id_siswa', $siswa->id)->where('status', 'I')->count(),
@@ -45,18 +45,18 @@ class OrangTuaController extends Controller
             'alpha'  => Absensi::where('id_siswa', $siswa->id)->where('status', 'A')->count(),
         ];
 
-        // Absensi Terbaru - GANTI siswa_id → id_siswa
+        // Absensi Terbaru
         $absensiTerbaru = Absensi::with(['jadwal.mengajar.mataPelajaran'])
             ->where('id_siswa', $siswa->id)
             ->orderBy('tanggal', 'desc')
+            ->orderBy('id_absen', 'desc')
             ->limit(5)
             ->get();
 
-        // Nilai Terbaru - PASTIKAN di tabel nilai kolomnya juga id_siswa
-        // Kalau beda nama, sesuaikan lagi nanti
+        // Nilai Terbaru - SEKARANG PAKAI id_nilai
         $nilaiTerbaru = Nilai::with(['mengajar.mataPelajaran', 'mengajar.guru'])
-            ->where('id_siswa', $siswa->id)   // ← asumsi id_siswa, kalau beda ubah di sini
-            ->orderBy('created_at', 'desc')
+            ->where('id_siswa', $siswa->id)
+            ->orderBy('id_nilai', 'desc')
             ->limit(5)
             ->get();
 
@@ -93,10 +93,10 @@ class OrangTuaController extends Controller
             return redirect('/orangtua/dashboard')->with('error', 'Data siswa tidak ditemukan atau sesi tidak valid.');
         }
 
-        // GANTI siswa_id → id_siswa
         $absensi = Absensi::with(['jadwal.mengajar.mataPelajaran'])
             ->where('id_siswa', $siswa->id)
             ->orderBy('tanggal', 'desc')
+            ->orderBy('id_absen', 'desc')
             ->paginate(20);
 
         return view('orangtua.absensi', compact('siswa', 'absensi'));
@@ -110,10 +110,9 @@ class OrangTuaController extends Controller
             return redirect('/orangtua/dashboard')->with('error', 'Data siswa tidak ditemukan atau sesi tidak valid.');
         }
 
-        // GANTI siswa_id → id_siswa (asumsi sama dengan absensi)
         $nilai = Nilai::with(['mengajar.mataPelajaran', 'mengajar.guru'])
             ->where('id_siswa', $siswa->id)
-            ->orderBy('created_at', 'desc')
+            ->orderBy('id_nilai', 'desc')
             ->get();
 
         return view('orangtua.nilai', compact('siswa', 'nilai'));

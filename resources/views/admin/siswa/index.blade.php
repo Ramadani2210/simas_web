@@ -44,7 +44,7 @@
         }
 
         .container {
-            max-width: 1400px;
+            max-width: 1800px;
             margin: 30px auto;
             padding: 0 30px;
         }
@@ -202,6 +202,11 @@
             color: #991B1B;
         }
 
+        .badge-info {
+            background: #E0F2FE;
+            color: #0369A1;
+        }
+
         .action-buttons {
             display: flex;
             gap: 8px;
@@ -216,6 +221,53 @@
         .no-data-icon {
             font-size: 4em;
             margin-bottom: 15px;
+        }
+
+        .alamat-cell {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .alamat-cell:hover {
+            white-space: normal;
+            overflow: visible;
+            position: relative;
+            z-index: 10;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 10px;
+            border-radius: 5px;
+            max-width: none;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            gap: 5px;
+        }
+
+        .pagination a, .pagination span {
+            padding: 8px 15px;
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #4B5563;
+        }
+
+        .pagination a:hover {
+            background: #4F46E5;
+            color: white;
+            border-color: #4F46E5;
+        }
+
+        .pagination .active {
+            background: #4F46E5;
+            color: white;
+            border-color: #4F46E5;
         }
     </style>
 </head>
@@ -241,58 +293,81 @@
 
         <div class="card">
             <div class="card-header">
-                <h3>Daftar Siswa (Total: {{ $siswa->count() }} siswa)</h3>
+                <h3>Daftar Siswa (Total: {{ $siswa->total() }} siswa)</h3>
                 <input type="text" class="search-box" placeholder="🔍 Cari siswa..." id="searchInput" onkeyup="searchTable()">
             </div>
 
             @if($siswa->count() > 0)
-                <table id="siswaTable">
-                    <thead>
-                        <tr>
-                            <th>No</th>
-                            <th>NIS</th>
-                            <th>Nama Siswa</th>
-                            <th>Jenis Kelamin</th>
-                            <th>Tempat, Tanggal Lahir</th>
-                            <th>Kelas</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($siswa as $index => $s)
+                <div style="overflow-x: auto;">
+                    <table id="siswaTable">
+                        <thead>
                             <tr>
-                                <td>{{ $index + 1 }}</td>
-                                <td><span class="badge badge-primary">{{ $s->nis }}</span></td>
-                                <td><strong>{{ $s->nama_siswa }}</strong></td>
-                                <td>
-                                    @if($s->jenis_kelamin == 'L')
-                                        <span class="badge badge-primary">👦 Laki-laki</span>
-                                    @else
-                                        <span class="badge badge-danger">👧 Perempuan</span>
-                                    @endif
-                                </td>
-                                <td>{{ $s->tempat_lahir }}, {{ $s->tgl_lahir ? \Carbon\Carbon::parse($s->tgl_lahir)->format('d/m/Y') : '-' }}</td>
-                                <td>
-                                    @if($s->kelas)
-                                        <span class="badge badge-success">{{ $s->kelas->nama_kelas }}</span>
-                                    @else
-                                        <span class="badge" style="background: #F3F4F6; color: #6B7280;">Belum ada kelas</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <div class="action-buttons">
-                                        <a href="{{ route('admin.siswa.edit', $s->id_siswa) }}" class="btn btn-warning">✏️ Edit</a>
-                                        <form action="{{ route('admin.siswa.destroy', $s->id_siswa) }}" method="POST" style="display: inline;" onsubmit="return confirm('Yakin ingin menghapus siswa {{ $s->nama_siswa }}?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-danger">🗑️ Hapus</button>
-                                        </form>
-                                    </div>
-                                </td>
+                                <th width="40">No</th>
+                                <th width="100">NIS</th>
+                                <th width="150">Nama Siswa</th>
+                                <th width="100">Jenis Kelamin</th>
+                                <th width="120">Tempat, Tanggal Lahir</th>
+                                <th width="120">Kelas</th>
+                                <th width="200">Alamat</th> <!-- KOLOM BARU -->
+                                <th width="150">Aksi</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach($siswa as $index => $s)
+                                <tr>
+                                    <td>{{ ($siswa->currentPage() - 1) * $siswa->perPage() + $index + 1 }}</td>
+                                    <td><span class="badge badge-primary">{{ $s->nis }}</span></td>
+                                    <td><strong>{{ $s->nama_siswa }}</strong></td>
+                                    <td>
+                                        @if($s->jenis_kelamin == 'L')
+                                            <span class="badge badge-primary">👦 Laki-laki</span>
+                                        @else
+                                            <span class="badge badge-danger">👧 Perempuan</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $s->tempat_lahir }}, {{ $s->tgl_lahir ? \Carbon\Carbon::parse($s->tgl_lahir)->format('d/m/Y') : '-' }}</td>
+                                    <td>
+                                        @if($s->kelas)
+                                            <span class="badge badge-success">{{ $s->kelas->nama_kelas }}</span>
+                                        @else
+                                            <span class="badge" style="background: #F3F4F6; color: #6B7280;">Belum ada kelas</span>
+                                        @endif
+                                    </td>
+                                    <td class="alamat-cell" title="{{ $s->alamat ?? '-' }}">
+                                        @if($s->alamat)
+                                            <span class="badge badge-info">
+                                                📍 {{ Str::limit($s->alamat, 30) }}
+                                            </span>
+                                        @else
+                                            <span class="badge" style="background: #F3F4F6; color: #6B7280;">-</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <a href="{{ route('admin.siswa.edit', $s->id_siswa) }}" class="btn btn-warning" title="Edit data siswa">
+                                                ✏️ Edit
+                                            </a>
+                                            <form action="{{ route('admin.siswa.destroy', $s->id_siswa) }}" method="POST" style="display: inline;" onsubmit="return confirm('Yakin ingin menghapus siswa {{ $s->nama_siswa }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-danger" title="Hapus data siswa">
+                                                    🗑️ Hapus
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if($siswa->hasPages())
+                    <div class="pagination">
+                        {{ $siswa->links('pagination::simple-bootstrap-4') }}
+                    </div>
+                @endif
             @else
                 <div class="no-data">
                     <div class="no-data-icon">📭</div>

@@ -289,10 +289,6 @@
                     <div class="menu-item-icon">🏫</div>
                     <div class="menu-item-text">Kelola Kelas</div>
                 </a>
-                <a href="{{ route('admin.wali-kelas.index') }}" class="menu-item">
-                    <div class="menu-item-icon">👔</div>
-                    <div class="menu-item-text">Wali Kelas</div>
-                </a>
                <a href="{{ route('admin.laporan.siswa') }}" class="menu-item">
                    <div class="menu-item-icon">📊</div>
                   <div class="menu-item-text">Laporan</div>

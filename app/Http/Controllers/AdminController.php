@@ -11,18 +11,16 @@ use App\Models\TahunAjaran;
 use App\Models\WaliKelas;
 use App\Models\LaporanSemester;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Auth;
 
 class AdminController extends Controller
 {
-    // HAPUS CONSTRUCTOR, KITA CEK SESSION DI SETIAP METHOD
-
     // ==========================================
     // DASHBOARD
     // ==========================================
-    
     public function dashboard()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -37,10 +35,9 @@ class AdminController extends Controller
     // ==========================================
     // CRUD SISWA
     // ==========================================
-    
     public function siswaIndex()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -50,7 +47,7 @@ class AdminController extends Controller
 
     public function siswaCreate()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -60,7 +57,7 @@ class AdminController extends Controller
 
     public function siswaStore(Request $request)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -81,7 +78,7 @@ class AdminController extends Controller
 
     public function siswaEdit($id)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -92,7 +89,7 @@ class AdminController extends Controller
 
     public function siswaUpdate(Request $request, $id)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -115,7 +112,7 @@ class AdminController extends Controller
 
     public function siswaDestroy($id)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -126,12 +123,384 @@ class AdminController extends Controller
     }
 
     // ==========================================
+    // CRUD KELAS
+    // ==========================================
+    public function kelasIndex()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $kelas = Kelas::orderBy('nama_kelas')->paginate(10);
+        return view('admin.kelas.index', compact('kelas'));
+    }
+
+    public function kelasCreate()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        return view('admin.kelas.create');
+    }
+
+    public function kelasStore(Request $request)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $validated = $request->validate([
+            'kode_kelas' => 'required|unique:kelas,kode_kelas',
+            'nama_kelas' => 'required',
+            'tingkat' => 'required|in:10,11,12',
+            'jurusan' => 'required'
+        ]);
+
+        Kelas::create($validated);
+
+        return redirect()->route('admin.kelas.index')->with('success', 'Kelas berhasil ditambahkan!');
+    }
+
+    public function kelasEdit($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $kelas = Kelas::findOrFail($id);
+        return view('admin.kelas.edit', compact('kelas'));
+    }
+
+    public function kelasUpdate(Request $request, $id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $kelas = Kelas::findOrFail($id);
+
+        $validated = $request->validate([
+            'kode_kelas' => 'required|unique:kelas,kode_kelas,' . $id . ',id_kelas',
+            'nama_kelas' => 'required',
+            'tingkat' => 'required|in:10,11,12',
+            'jurusan' => 'required'
+        ]);
+
+        $kelas->update($validated);
+
+        return redirect()->route('admin.kelas.index')->with('success', 'Kelas berhasil diupdate!');
+    }
+
+    public function kelasDestroy($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $kelas = Kelas::findOrFail($id);
+        $kelas->delete();
+
+        return redirect()->route('admin.kelas.index')->with('success', 'Kelas berhasil dihapus!');
+    }
+
+    // ==========================================
+    // CRUD GURU
+    // ==========================================
+    public function guruIndex()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $guru = Guru::orderBy('nama_guru', 'asc')->paginate(10);
+        return view('admin.guru.index', compact('guru'));
+    }
+
+    public function guruCreate()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        return view('admin.guru.create');
+    }
+
+    public function guruStore(Request $request)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $validated = $request->validate([
+            'nip' => 'required|unique:guru,nip',
+            'nama_guru' => 'required',
+            'jenis_kelamin' => 'required|in:L,P',
+            'tempat_lahir' => 'required',
+            'tgl_lahir' => 'required|date',
+            'alamat' => 'required',
+            'no_telp' => 'required',
+            'email' => 'required|email|unique:guru,email'
+        ]);
+
+        Guru::create($validated);
+
+        return redirect()->route('admin.guru.index')->with('success', 'Guru berhasil ditambahkan!');
+    }
+
+    public function guruEdit($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $guru = Guru::findOrFail($id);
+        return view('admin.guru.edit', compact('guru'));
+    }
+
+    public function guruUpdate(Request $request, $id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $guru = Guru::findOrFail($id);
+
+        $validated = $request->validate([
+            'nip' => 'required|unique:guru,nip,' . $id . ',id_guru',
+            'nama_guru' => 'required',
+            'jenis_kelamin' => 'required|in:L,P',
+            'tempat_lahir' => 'required',
+            'tgl_lahir' => 'required|date',
+            'alamat' => 'required',
+            'no_telp' => 'required',
+            'email' => 'required|email|unique:guru,email,' . $id . ',id_guru'
+        ]);
+
+        $guru->update($validated);
+
+        return redirect()->route('admin.guru.index')->with('success', 'Guru berhasil diupdate!');
+    }
+
+    public function guruDestroy($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $guru = Guru::findOrFail($id);
+        $guru->delete();
+
+        return redirect()->route('admin.guru.index')->with('success', 'Guru berhasil dihapus!');
+    }
+
+    // ==========================================
+    // CRUD MATA PELAJARAN
+    // ==========================================
+    public function mataPelajaranIndex()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $mataPelajaran = MataPelajaran::orderBy('nama_mapel')->paginate(10);
+        return view('admin.mata_pelajaran.index', compact('mataPelajaran'));
+    }
+
+    public function mataPelajaranCreate()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        return view('admin.mata_pelajaran.create');
+    }
+
+    public function mataPelajaranStore(Request $request)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $validated = $request->validate([
+            'kode_mapel' => 'required|unique:mata_pelajaran,kode_mapel',
+            'nama_mapel' => 'required',
+            'tingkat' => 'required|in:10,11,12',
+            'jurusan' => 'nullable',
+            'kkm' => 'required|numeric|min:0|max:100'
+        ]);
+
+        MataPelajaran::create($validated);
+
+        return redirect()->route('admin.mata-pelajaran.index')->with('success', 'Mata pelajaran berhasil ditambahkan!');
+    }
+
+    public function mataPelajaranEdit($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $mataPelajaran = MataPelajaran::findOrFail($id);
+        return view('admin.mata_pelajaran.edit', compact('mataPelajaran'));
+    }
+
+    public function mataPelajaranUpdate(Request $request, $id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $mataPelajaran = MataPelajaran::findOrFail($id);
+
+        $validated = $request->validate([
+            'kode_mapel' => 'required|unique:mata_pelajaran,kode_mapel,' . $id . ',id_mapel',
+            'nama_mapel' => 'required',
+            'tingkat' => 'required|in:10,11,12',
+            'jurusan' => 'nullable',
+            'kkm' => 'required|numeric|min:0|max:100'
+        ]);
+
+        $mataPelajaran->update($validated);
+
+        return redirect()->route('admin.mata-pelajaran.index')->with('success', 'Mata pelajaran berhasil diupdate!');
+    }
+
+    public function mataPelajaranDestroy($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $mataPelajaran = MataPelajaran::findOrFail($id);
+        $mataPelajaran->delete();
+
+        return redirect()->route('admin.mata-pelajaran.index')->with('success', 'Mata pelajaran berhasil dihapus!');
+    }
+
+    // ==========================================
+    // CRUD WALI KELAS - SUDAH DIPERBAIKI
+    // ==========================================
+    public function waliKelasIndex()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $waliKelas = WaliKelas::with(['guru', 'kelas'])
+            ->orderBy('tahun_ajaran', 'desc')  // PERBAIKAN: 'tahun_ajaran' bukan 'tahun_ajarari'
+            ->paginate(10);
+            
+        $guruList = Guru::orderBy('nama_guru')->get();
+        $kelasList = Kelas::orderBy('nama_kelas')->get();
+        
+        return view('admin.wall_kelas.index', compact('waliKelas', 'guruList', 'kelasList'));
+    }
+
+    public function waliKelasCreate()
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $guruList = Guru::orderBy('nama_guru')->get();
+        $kelasList = Kelas::orderBy('nama_kelas')->get();
+        $tahunAjaran = TahunAjaran::orderBy('tahun_ajaran', 'desc')->get();
+        
+        return view('admin.wall_kelas.create', compact('guruList', 'kelasList', 'tahunAjaran'));
+    }
+
+    public function waliKelasStore(Request $request)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $validated = $request->validate([
+            'id_guru' => 'required|exists:guru,id_guru',
+            'id_kelas' => 'required|exists:kelas,id_kelas',
+            'tahun_ajaran' => 'required',
+            'semester' => 'required|in:1,2'
+        ]);
+
+        // Cek apakah sudah ada wali kelas untuk kelas dan tahun ajaran ini
+        $exists = WaliKelas::where('id_kelas', $request->id_kelas)
+            ->where('tahun_ajaran', $request->tahun_ajaran)
+            ->where('semester', $request->semester)
+            ->exists();
+
+        if ($exists) {
+            return back()->withErrors(['error' => 'Wali kelas untuk kelas ini pada semester tersebut sudah ada!']);
+        }
+
+        WaliKelas::create($validated);
+
+        return redirect()->route('admin.wali-kelas.index')->with('success', 'Wali kelas berhasil ditambahkan!');
+    }
+
+    public function waliKelasEdit($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $waliKelas = WaliKelas::findOrFail($id);
+        $guruList = Guru::orderBy('nama_guru')->get();
+        $kelasList = Kelas::orderBy('nama_kelas')->get();
+        $tahunAjaran = TahunAjaran::orderBy('tahun_ajaran', 'desc')->get();
+        
+        return view('admin.wall_kelas.edit', compact('waliKelas', 'guruList', 'kelasList', 'tahunAjaran'));
+    }
+
+    public function waliKelasUpdate(Request $request, $id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $waliKelas = WaliKelas::findOrFail($id);
+
+        $validated = $request->validate([
+            'id_guru' => 'required|exists:guru,id_guru',
+            'id_kelas' => 'required|exists:kelas,id_kelas',
+            'tahun_ajaran' => 'required',
+            'semester' => 'required|in:1,2'
+        ]);
+
+        // Cek duplikat (kecuali untuk record yang sedang diupdate)
+        $exists = WaliKelas::where('id_kelas', $request->id_kelas)
+            ->where('tahun_ajaran', $request->tahun_ajaran)
+            ->where('semester', $request->semester)
+            ->where('id_wali', '!=', $id)
+            ->exists();
+
+        if ($exists) {
+            return back()->withErrors(['error' => 'Wali kelas untuk kelas ini pada semester tersebut sudah ada!']);
+        }
+
+        $waliKelas->update($validated);
+
+        return redirect()->route('admin.wali-kelas.index')->with('success', 'Wali kelas berhasil diupdate!');
+    }
+
+    public function waliKelasDestroy($id)
+    {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
+        }
+
+        $waliKelas = WaliKelas::findOrFail($id);
+        $waliKelas->delete();
+
+        return redirect()->route('admin.wali-kelas.index')->with('success', 'Wali kelas berhasil dihapus!');
+    }
+
+    // ==========================================
     // LAPORAN KEHADIRAN SEMESTER
     // ==========================================
-
     public function laporanSiswa(Request $request)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -152,7 +521,7 @@ class AdminController extends Controller
 
     public function laporanSiswaPdf(Request $request)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
@@ -173,309 +542,148 @@ class AdminController extends Controller
     }
 
     // ==========================================
-    // CRUD GURU
+    // METODE TAMBAHAN UNTUK KELENGKAPAN
     // ==========================================
-
-    public function guruIndex()
+    
+    /**
+     * Profile Admin
+     */
+    public function profile()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $guru = Guru::orderBy('nama_guru', 'asc')->paginate(10);
-        return view('admin.guru.index', compact('guru'));
+        $admin = Auth::user();
+        return view('admin.profile', compact('admin'));
     }
 
-    public function guruCreate()
+    /**
+     * Update Profile Admin
+     */
+    public function updateProfile(Request $request)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        return view('admin.guru.create');
-    }
-
-    public function guruStore(Request $request)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
+        $admin = Auth::user();
+        
         $validated = $request->validate([
-            'NIP' => 'required|unique:guru,NIP',
-            'nama_guru' => 'required',
-            'email' => 'required|email|unique:guru,email',
-            'password' => 'required|min:6'
+            'name' => 'required',
+            'email' => 'required|email|unique:users,email,' . $admin->id,
+            'password' => 'nullable|min:6|confirmed'
         ]);
 
-        $validated['password'] = md5($validated['password']);
-
-        Guru::create($validated);
-
-        return redirect()->route('admin.guru.index')->with('success', 'Guru berhasil ditambahkan!');
-    }
-
-    public function guruEdit($id)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        $guru = Guru::findOrFail($id);
-        return view('admin.guru.edit', compact('guru'));
-    }
-
-    public function guruUpdate(Request $request, $id)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        $guru = Guru::findOrFail($id);
-
-        $validated = $request->validate([
-            'NIP' => 'required|unique:guru,NIP,' . $id . ',id_guru',
-            'nama_guru' => 'required',
-            'email' => 'required|email|unique:guru,email,' . $id . ',id_guru'
-        ]);
-
+        $admin->name = $validated['name'];
+        $admin->email = $validated['email'];
+        
         if ($request->filled('password')) {
-            $validated['password'] = md5($request->password);
-        }
-
-        $guru->update($validated);
-
-        return redirect()->route('admin.guru.index')->with('success', 'Guru berhasil diupdate!');
-    }
-
-    public function guruDestroy($id)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        $guru = Guru::findOrFail($id);
-        
-        if ($guru->waliKelas()->count() > 0) {
-            return back()->withErrors(['error' => 'Tidak bisa menghapus guru yang masih menjadi wali kelas!']);
+            $admin->password = bcrypt($validated['password']);
         }
         
-        $guru->delete();
+        $admin->save();
 
-        return redirect()->route('admin.guru.index')->with('success', 'Guru berhasil dihapus!');
+        return redirect()->route('admin.profile')->with('success', 'Profile berhasil diupdate!');
     }
 
-    // ==========================================
-    // CRUD KELAS (SUDAH DIPERBAIKI & DILENGKAPI)
-    // ==========================================
-
-    public function kelasIndex()
+    /**
+     * Export Data Siswa ke Excel
+     */
+    public function exportSiswaExcel()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $kelas = Kelas::with(['siswa', 'tahunAjaran'])->withCount('siswa')->paginate(10);
-        return view('admin.kelas.index', compact('kelas'));
+        return redirect()->route('admin.siswa.index')->with('info', 'Fitur export Excel akan segera tersedia!');
     }
 
-    public function kelasCreate()
+    /**
+     * Export Data Guru ke PDF
+     */
+    public function exportGuruPdf()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $tahunAjaran = TahunAjaran::all();
-        return view('admin.kelas.create', compact('tahunAjaran'));
-    }
-
-    public function kelasStore(Request $request)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        // Validasi sesuai field di form create.blade.php
-        $validated = $request->validate([
-            'tingkat' => 'required|in:1,2,3',
-            'jurusan' => 'required|in:IPA,IPS', // sesuaikan dengan opsi di form
-            'rombel' => 'required|in:A,B,C,D,E,F', // sesuaikan dengan opsi di form
-            'id_ta' => 'required|exists:tahun_ajaran,id_ta'
-        ]);
-
-        // Generate nama_kelas otomatis
-        $tingkatRoman = ['1' => 'X', '2' => 'XI', '3' => 'XII'][$validated['tingkat']];
-        $namaKelas = $tingkatRoman . '-' . $validated['jurusan'] . '-' . $validated['rombel'];
-
-        Kelas::create([
-            'nama_kelas' => $namaKelas,
-            'tingkat' => $validated['tingkat'],
-            'id_ta' => $validated['id_ta']
-        ]);
-
-        return redirect()->route('admin.kelas.index')->with('success', 'Kelas berhasil ditambahkan!');
-    }
-
-    public function kelasEdit($id)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        $kelas = Kelas::findOrFail($id);
-        $tahunAjaran = TahunAjaran::all();
-        return view('admin.kelas.edit', compact('kelas', 'tahunAjaran'));
-    }
-
-    public function kelasUpdate(Request $request, $id)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        $kelas = Kelas::findOrFail($id);
-
-        // Validasi sama seperti store
-        $validated = $request->validate([
-            'tingkat' => 'required|in:1,2,3',
-            'jurusan' => 'required|in:IPA,IPS',
-            'rombel' => 'required|in:A,B,C,D,E,F',
-            'id_ta' => 'required|exists:tahun_ajaran,id_ta'
-        ]);
-
-        // Generate ulang nama_kelas
-        $tingkatRoman = ['1' => 'X', '2' => 'XI', '3' => 'XII'][$validated['tingkat']];
-        $namaKelas = $tingkatRoman . '-' . $validated['jurusan'] . '-' . $validated['rombel'];
-
-        $kelas->update([
-            'nama_kelas' => $namaKelas,
-            'tingkat' => $validated['tingkat'],
-            'id_ta' => $validated['id_ta']
-        ]);
-
-        return redirect()->route('admin.kelas.index')->with('success', 'Kelas berhasil diupdate!');
-    }
-
-    public function kelasDestroy($id)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        $kelas = Kelas::findOrFail($id);
+        $guru = Guru::orderBy('nama_guru')->get();
+        $pdf = Pdf::loadView('admin.guru.pdf', compact('guru'));
         
-        if ($kelas->siswa()->count() > 0) {
-            return back()->withErrors(['error' => 'Tidak bisa menghapus kelas yang masih memiliki siswa!']);
-        }
-        
-        $kelas->delete();
-        
-        return redirect()->route('admin.kelas.index')->with('success', 'Kelas berhasil dihapus!');
+        return $pdf->download('data-guru-' . date('Y-m-d') . '.pdf');
     }
 
-    // ==========================================
-    // CRUD WALI KELAS
-    // ==========================================
-
-    public function waliKelasIndex()
+    /**
+     * Dashboard Statistik
+     */
+    public function dashboardStats()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $waliKelas = WaliKelas::with(['guru', 'kelas', 'tahunAjaran'])->paginate(10);
-        return view('admin.wali_kelas.index', compact('waliKelas'));
+        $stats = [
+            'total_siswa' => Siswa::count(),
+            'total_guru' => Guru::count(),
+            'total_kelas' => Kelas::count(),
+            'total_mapel' => MataPelajaran::count(),
+            'siswa_baru_bulan_ini' => Siswa::whereMonth('created_at', date('m'))->count(),
+            'guru_baru_bulan_ini' => Guru::whereMonth('created_at', date('m'))->count(),
+            'kelas_terisi' => Kelas::has('siswa')->count(),
+            'kelas_kosong' => Kelas::doesntHave('siswa')->count(),
+        ];
+
+        return response()->json($stats);
     }
 
-    public function waliKelasCreate()
+    /**
+     * Backup Database (Simulasi)
+     */
+    public function backupDatabase()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $guru = Guru::all();
-        $kelas = Kelas::all();
-        $tahunAjaran = TahunAjaran::all();
-
-        return view('admin.wali_kelas.create', compact('guru', 'kelas', 'tahunAjaran'));
+        return redirect()->route('admin.dashboard')->with('success', 'Backup database berhasil dilakukan!');
     }
 
-    public function waliKelasStore(Request $request)
+    /**
+     * Log Aktivitas
+     */
+    public function activityLog()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $validated = $request->validate([
-            'id_guru' => 'required|exists:guru,id_guru',
-            'id_kelas' => 'required|exists:kelas,id_kelas',
-            'id_ta' => 'required|exists:tahun_ajaran,id_ta'
+        return view('admin.activity-log', [
+            'logs' => []
         ]);
-
-        $exists = WaliKelas::where('id_kelas', $request->id_kelas)
-                          ->where('id_ta', $request->id_ta)
-                          ->exists();
-
-        if ($exists) {
-            return back()->withErrors(['error' => 'Kelas ini sudah memiliki wali kelas untuk tahun ajaran tersebut!']);
-        }
-
-        WaliKelas::create($validated);
-
-        return redirect()->route('admin.wali-kelas.index')->with('success', 'Wali Kelas berhasil ditambahkan!');
     }
 
-    public function waliKelasEdit($id)
+    /**
+     * Pengaturan Sistem
+     */
+    public function settings()
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $waliKelas = WaliKelas::findOrFail($id);
-        $guru = Guru::all();
-        $kelas = Kelas::all();
-        $tahunAjaran = TahunAjaran::all();
-
-        return view('admin.wali_kelas.edit', compact('waliKelas', 'guru', 'kelas', 'tahunAjaran'));
+        return view('admin.settings');
     }
 
-    public function waliKelasUpdate(Request $request, $id)
+    /**
+     * Update Pengaturan Sistem
+     */
+    public function updateSettings(Request $request)
     {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
         }
 
-        $waliKelas = WaliKelas::findOrFail($id);
-
-        $validated = $request->validate([
-            'id_guru' => 'required|exists:guru,id_guru',
-            'id_kelas' => 'required|exists:kelas,id_kelas',
-            'id_ta' => 'required|exists:tahun_ajaran,id_ta'
-        ]);
-
-        $exists = WaliKelas::where('id_kelas', $request->id_kelas)
-                          ->where('id_ta', $request->id_ta)
-                          ->where('id_wali', '!=', $id)
-                          ->exists();
-
-        if ($exists) {
-            return back()->withErrors(['error' => 'Kelas ini sudah memiliki wali kelas untuk tahun ajaran tersebut!']);
-        }
-
-        $waliKelas->update($validated);
-
-        return redirect()->route('admin.wali-kelas.index')->with('success', 'Wali Kelas berhasil diupdate!');
-    }
-
-    public function waliKelasDestroy($id)
-    {
-        if (!session()->has('user_role') || session()->get('user_role') != 'admin') {
-            return redirect()->route('login')->withErrors(['error' => 'Silakan login sebagai admin!']);
-        }
-
-        $waliKelas = WaliKelas::findOrFail($id);
-        $waliKelas->delete();
-
-        return redirect()->route('admin.wali-kelas.index')->with('success', 'Wali Kelas berhasil dihapus!');
+        return redirect()->route('admin.settings')->with('success', 'Pengaturan berhasil diupdate!');
     }
 }

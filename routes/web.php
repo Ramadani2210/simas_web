@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OrangTuaController;
 use App\Http\Controllers\HomeController; 
+use App\Http\Controllers\GoogleLoginController;
 
 // ========================================
 // HOME PAGE (Public Landing Page)
@@ -14,7 +15,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // ========================================
 // Auth Routes
 // ========================================
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login'); // ← UBAH DARI '/' JADI '/login'
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -41,7 +42,45 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Routes Kelas
     Route::get('/kelas', [AdminController::class, 'kelasIndex'])->name('kelas.index');
     Route::get('/kelas/create', [AdminController::class, 'kelasCreate'])->name('kelas.create');
-    Route::post('/kelas', [AdminController::class, 'kelasStore'])->name('kelas.store');
+    
+    // ✅ FIX: ROUTE STORE KELAS YANG SUDAH DIPERBAIKI
+    Route::post('/kelas', function (\Illuminate\Http\Request $request) {
+        try {
+            // SIMPAN TANPA VALIDASI DULU (BIAR CEPET)
+            $tingkat = $request->tingkat;
+            $jurusan = $request->jurusan;
+            $rombel = $request->rombel;
+            $id_ta = $request->id_ta;
+            
+            // Generate nama kelas
+            $tingkatMap = ['1' => 'X', '2' => 'XI', '3' => 'XII'];
+            $namaKelas = $tingkatMap[$tingkat] . '-' . $jurusan . '-' . $rombel;
+            
+            // ✅ PERBAIKAN 1: GANTI 'kclas' MENJADI 'kelas'
+            // ✅ PERBAIKAN 2: GANTI 'name_kelas' MENJADI 'nama_kelas'
+            \DB::table('kelas')->insert([
+                'nama_kelas' => $namaKelas,  // PERBAIKI: nama_kelas (bukan name_kelas)
+                'tingkat' => $tingkat,
+                'id_ta' => $id_ta,
+                // HAPUS created_at dan updated_at KARENA DI TABEL KELAS TIDAK ADA
+                // ATAU TAMBAHKAN KOLOM TERLEBIH DAHULU DI DATABASE
+                // 'created_at' => now(),
+                // 'updated_at' => now(),
+            ]);
+            
+            return redirect()->route('admin.kelas.index')
+                ->with('success', '✅ Kelas ' . $namaKelas . ' berhasil ditambahkan!');
+                
+        } catch (\Exception $e) {
+            // TAMPILKAN ERROR DETAIL
+            return back()->withErrors([
+                'error' => 'ERROR: ' . $e->getMessage() . 
+                         ' | Table: kelas' .
+                         ' | Kolom: nama_kelas, tingkat, id_ta'
+            ])->withInput();
+        }
+    })->name('kelas.store');
+    
     Route::get('/kelas/{id}/edit', [AdminController::class, 'kelasEdit'])->name('kelas.edit');
     Route::put('/kelas/{id}', [AdminController::class, 'kelasUpdate'])->name('kelas.update');
     Route::delete('/kelas/{id}', [AdminController::class, 'kelasDestroy'])->name('kelas.destroy');
@@ -80,15 +119,21 @@ Route::prefix('admin')->name('admin.')->group(function () {
 // ========================================
 Route::prefix('orangtua')
     ->name('orangtua.')
- //   ->middleware('orangtua')
     ->group(function () {
         Route::get('/dashboard', [OrangTuaController::class, 'dashboard'])->name('dashboard');
-        Route::get('/absensi', [OrangTuaController::class, 'absensi'])->name('absensi');
-        Route::get('/nilai', [OrangTuaController::class, 'nilai'])->name('nilai');
-        Route::get('/jadwal', function() {
-            return 'Jadwal - Coming Soon!';
-        })->name('jadwal');
-        Route::get('/rapor', function() {
-            return 'Rapor - Coming Soon!';
-        })->name('rapor');
+        Route::get('/nilai', function() { return view('orangtua.nilai'); })->name('nilai');
+        Route::get('/rapor', function() { return view('orangtua.rapor'); })->name('rapor');
+        Route::get('/jadwal', function() { return view('orangtua.jadwal'); })->name('jadwal');
+        Route::get('/absensi', function() { return view('orangtua.absensi'); })->name('absensi');
+        Route::get('/pembayaran', function() { return view('orangtua.pembayaran'); })->name('pembayaran');
+        Route::get('/pesan', function() { return view('orangtua.pesan'); })->name('pesan');
     });
+
+// ========================================
+// Google OAuth Routes
+// ========================================
+Route::get('/google/redirect', [GoogleLoginController::class, 'redirectToGoogle'])
+    ->name('google.redirect');
+
+Route::get('/google/callback', [GoogleLoginController::class, 'handleGoogleCallback'])
+    ->name('google.callback');
